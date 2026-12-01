@@ -8,7 +8,6 @@ const initialValues = {
     email: '',
     phoneNumber: '',
     message: '',
-    createdAt: '',
 };
 
 function validateContactForm(values) {
@@ -64,7 +63,6 @@ function ContactPage() {
                 email: values.email.trim(),
                 phoneNumber: values.phoneNumber.trim() || null,
                 message: values.message.trim(),
-                createdAt: new Date()
             });
 
             setSubmitSuccess('Пораката е успешно испратена. Ќе до добиете одговор наскоро. Ви благодариме!');
