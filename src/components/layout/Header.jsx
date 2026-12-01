@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { useCart } from '../../context/CartContext.jsx';
 import CartIcon from '../cart/CartIcon.jsx';
 import logo from '../../assets/logoFull.png'
+import { FiShoppingCart } from 'react-icons/fi';
 
 function Header() {
   const { itemCount } = useCart();
@@ -30,11 +31,12 @@ function Header() {
         <Link to="/api/products">Производи</Link>
           <Link to={"/api/about"}>За нас</Link>
           <Link to={"/api/contact"}>Контакт</Link>
-        <Link to="/api/cart" className="layout-header__cart-link">
-          Кошничка
+      </nav>
+        <Link to="/api/cart" className="layout-header__cart-link layout-header__cart-link--right">
+          <FiShoppingCart />
           <CartIcon count={itemCount} />
         </Link>
-      </nav>
+
     </header>
     </>
   );
