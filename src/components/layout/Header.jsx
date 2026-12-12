@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom';
+import { Link, NavLink } from 'react-router-dom';
 import { useCart } from '../../context/CartContext.jsx';
 import CartIcon from '../cart/CartIcon.jsx';
 import logo from '../../assets/logoFull.png'
@@ -27,12 +27,12 @@ function Header() {
         />
       </Link>
       <nav className="layout-header__nav">
-        <Link to="/api">Почетна</Link>
-        <Link to="/api/products">Производи</Link>
-          <Link to={"/api/about"}>За нас</Link>
-          <Link to={"/api/contact"}>Контакт</Link>
+        <NavLink to="/api" end>Почетна</NavLink>
+        <NavLink to="/api/products">Производи</NavLink>
+        <NavLink to="/api/about">За нас</NavLink>
+        <NavLink to="/api/contact">Контакт</NavLink>
       </nav>
-        <Link to="/api/cart" className="layout-header__cart-link layout-header__cart-link--right">
+        <Link to="/api/cart" className="layout-header__cart-link layout-header__cart-link--right" data-cart-target>
           <FiShoppingCart />
           <CartIcon count={itemCount} />
         </Link>

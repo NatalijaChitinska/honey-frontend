@@ -5,7 +5,7 @@ function HomePage() {
   return (
     <div className="page page--home">
       <section className="hero">
-        <video className="hero__bg" autoPlay muted loop playsInline>
+        <video className="hero__bg" autoPlay muted loop playsInline preload="metadata">
           <source src={honeyVideo} type="video/mp4" />
         </video>
         <div className="hero__content">

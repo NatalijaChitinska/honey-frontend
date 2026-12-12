@@ -4,6 +4,12 @@ function ThankyouPage() {
     return (
         <div className='page page--thankyou'>
             <div className='thankyou-card'>
+                <div className='thankyou-check' aria-hidden='true'>
+                    <svg viewBox='0 0 52 52'>
+                        <circle cx='26' cy='26' r='24' />
+                        <path d='M14 27 l8 8 l16 -17' />
+                    </svg>
+                </div>
                 <h1>Ви благодариме!</h1>
                 <p>Вашата нарачка е успешно испратена</p>
 

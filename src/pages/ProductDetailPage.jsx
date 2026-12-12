@@ -4,6 +4,8 @@ import { productsApi } from '../api/endpoints.js';
 import { useCart } from '../context/CartContext.jsx';
 import ProductImage from '../components/product/ProductImage.jsx';
 import honeyimg from '../assets/honey-jar.jpeg';
+import { flyToCart } from '../utils/flyToCart.js';
+import { useJustAdded } from '../hooks/useJustAdded.js';
 
 const productExtraData = {
   1: {
@@ -51,23 +53,34 @@ const productExtraData = {
 function ProductDetailPage() {
   const { id } = useParams();
   const { addItem } = useCart();
-  const [product, setProduct] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+  const [justAdded, markAdded] = useJustAdded();
+  // Result is tagged with the id it was fetched for, so a changed id
+  // is treated as "loading" and stale responses are never shown.
+  const [result, setResult] = useState({ id: null, product: null, error: null });
   const extra = productExtraData[id];
   const [openCharacteristics, setOpenCharacteristics] = useState(true);
   const [openUsage, setOpenUsage] = useState(false);
 
   useEffect(() => {
     if (!id) return;
+    let ignore = false;
     productsApi
       .getById(id)
-      .then(setProduct)
-      .catch((err) => setError(err.message))
-      .finally(() => setLoading(false));
+      .then((product) => {
+        if (!ignore) setResult({ id, product, error: null });
+      })
+      .catch((err) => {
+        if (!ignore) setResult({ id, product: null, error: err.message });
+      });
+    return () => {
+      ignore = true;
+    };
   }, [id]);
 
-  const handleAddToCart = () => {
+  const loading = result.id !== id;
+  const { product, error } = result;
+
+  const handleAddToCart = (e) => {
     if (!product) return;
     addItem({
       productId: product.id,
@@ -75,6 +88,8 @@ function ProductDetailPage() {
       price: product.price,
       imageUrl: product.imageUrl,
     });
+    markAdded();
+    flyToCart(e.currentTarget);
   };
 
   if (loading) return <div className="page"><p>Loading…</p></div>;
@@ -85,7 +100,7 @@ function ProductDetailPage() {
     <div className="page page--product-detail">
       <Link to="/api/products" className="back-link">← Назад кон производите</Link>
       <div className="product-detail">
-        <ProductImage src={honeyimg} alt={product.name} />
+        <ProductImage src={product.imageUrl || honeyimg} alt={product.name} />
         <div className="product-detail__info">
           <h1>{product.name}</h1>
           <p className="product-detail__price">{Number(product.price)} ден.</p>
@@ -158,8 +173,12 @@ function ProductDetailPage() {
   </div>
 )} */}
 
-          <button type="button" className="button" onClick={handleAddToCart}>
-            Додади во кошничка
+          <button
+            type="button"
+            className={`button${justAdded ? ' is-added' : ''}`}
+            onClick={handleAddToCart}
+          >
+            {justAdded ? 'Додадено ✓' : 'Додади во кошничка'}
           </button>
         </div>
       </div>
