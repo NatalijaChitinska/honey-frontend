@@ -5,6 +5,9 @@ import { contactMessagesApi } from '../api/endpoints';
 import { focusFirstError } from '../utils/formFeedback.js';
 import { flyAway } from '../utils/flyToCart.js';
 import { useJustAdded } from '../hooks/useJustAdded.js';
+import { useEmailCheck } from '../hooks/useEmailCheck.js';
+import { isValidEmailFormat } from '../utils/email.js';
+import { isValidMacedonianPhone } from '../utils/validateOrder.js';
 
 const initialValues = {
     fullName: '',
@@ -22,8 +25,12 @@ function validateContactForm(values) {
 
     if (!values.email.trim()) {
         errors.email = 'Е-пошта е задолжителна.';
-    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email.trim())) {
+    } else if (!isValidEmailFormat(values.email)) {
         errors.email = 'Ве молиме внесете валидна е-пошта.';
+    }
+
+    if (values.phoneNumber.trim() && !isValidMacedonianPhone(values.phoneNumber)) {
+        errors.phoneNumber = 'Внесете валиден македонски број (пр. 070123456 или +38970123456).';
     }
 
     if (!values.message.trim()) {
@@ -40,15 +47,33 @@ function ContactPage() {
     const [submitError, setSubmitError] = useState('');
     const [submitSuccess, setSubmitSuccess] = useState('');
     const [justSent, markSent] = useJustAdded(2500);
+    const { suggestion, checkEmail, clearSuggestion, scheduleSuggestion } = useEmailCheck();
 
     const handleChange = (field) => (e) => {
         const nextValues = { ...values, [field]: e.target.value };
         setValues(nextValues);
+        if (field === 'email') scheduleSuggestion(e.target.value);
 
         if (fieldErrors[field]) {
             const nextErrors = validateContactForm(nextValues);
             setFieldErrors((prev) => ({ ...prev, [field]: nextErrors[field] }));
         }
+    };
+
+    const setEmailError = (domainError) => {
+        if (domainError) setFieldErrors((prev) => ({ ...prev, email: domainError }));
+    };
+
+    const handleEmailBlur = async () => {
+        if (!values.email.trim()) return;
+        setEmailError(await checkEmail(values.email));
+    };
+
+    const applySuggestion = () => {
+        setValues((prev) => ({ ...prev, email: suggestion }));
+        setFieldErrors((prev) => ({ ...prev, email: undefined }));
+        clearSuggestion();
+        checkEmail(suggestion).then(setEmailError);
     };
 
     const handleSubmit = async (e) => {
@@ -63,18 +88,29 @@ function ContactPage() {
             return;
         }
 
-        const submitButton = e.currentTarget.querySelector('button[type="submit"]');
+        const form = e.currentTarget;
+        const submitButton = form.querySelector('button[type="submit"]');
         setSubmitting(true);
         try {
+            const domainError = await checkEmail(values.email);
+            if (domainError) {
+                setFieldErrors({ email: domainError });
+                focusFirstError(form);
+                return;
+            }
+
+            const phoneNumber = values.phoneNumber.trim();
             await contactMessagesApi.create({
                 fullName: values.fullName.trim(),
                 email: values.email.trim(),
-                phoneNumber: values.phoneNumber.trim() || null,
+                // Optional: leave the field out entirely when empty.
+                ...(phoneNumber && { phoneNumber }),
                 message: values.message.trim(),
             });
 
             setSubmitSuccess('Пораката е успешно испратена. Ќе до добиете одговор наскоро. Ви благодариме!');
             setValues(initialValues);
+            clearSuggestion();
             setFieldErrors({});
             markSent();
             flyAway(submitButton);
@@ -178,10 +214,16 @@ function ContactPage() {
                             type="email"
                             value={values.email}
                             onChange={handleChange('email')}
+                            onBlur={handleEmailBlur}
                             aria-invalid={Boolean(fieldErrors.email)}
                             placeholder="you@gmail.com"
                         />
                         {fieldErrors.email && <span className="field-error">{fieldErrors.email}</span>}
+                        {suggestion && (
+                            <button type="button" className="field-hint" onClick={applySuggestion}>
+                                Дали мислевте <strong>{suggestion}</strong>?
+                            </button>
+                        )}
                     </label>
 
                     <label>
@@ -190,8 +232,10 @@ function ContactPage() {
                             type="tel"
                             value={values.phoneNumber}
                             onChange={handleChange('phoneNumber')}
+                            aria-invalid={Boolean(fieldErrors.phoneNumber)}
                             placeholder="+389 70 123 456"
                         />
+                        {fieldErrors.phoneNumber && <span className="field-error">{fieldErrors.phoneNumber}</span>}
                     </label>
 
                     <label>

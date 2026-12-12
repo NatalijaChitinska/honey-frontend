@@ -5,6 +5,7 @@ import { useCart } from '../context/CartContext.jsx';
 import CartSummary from '../components/cart/CartSummary.jsx';
 import { validateOrderForm } from '../utils/validateOrder.js';
 import { focusFirstError } from '../utils/formFeedback.js';
+import { useEmailCheck } from '../hooks/useEmailCheck.js';
 
 const MACEDONIAN_CITIES = [
   'Берово', 'Битола', 'Богданци', 'Валандово', 'Велес', 'Виница',
@@ -27,6 +28,7 @@ function OrderPage() {
   const [fieldErrors, setFieldErrors] = useState({});
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState(null);
+  const { suggestion, checkEmail, clearSuggestion, scheduleSuggestion } = useEmailCheck();
 
   const values = { name, email, shippingAddress, city, phone, notes };
 
@@ -35,19 +37,43 @@ function OrderPage() {
     setFieldErrors((prev) => ({ ...prev, [field]: all[field] }));
   };
 
-  const handleSubmit = (e) => {
+  const validateEmailDomain = async () => {
+    if (!email.trim()) return;
+    const domainError = await checkEmail(email);
+    if (domainError) setFieldErrors((prev) => ({ ...prev, email: domainError }));
+  };
+
+  const applySuggestion = () => {
+    setEmail(suggestion);
+    setFieldErrors((prev) => ({ ...prev, email: undefined }));
+    clearSuggestion();
+    checkEmail(suggestion).then((domainError) => {
+      if (domainError) setFieldErrors((prev) => ({ ...prev, email: domainError }));
+    });
+  };
+
+  const handleSubmit = async (e) => {
     e.preventDefault();
+    const form = e.currentTarget;
     setError(null);
     const errors = validateOrderForm(values, MACEDONIAN_CITIES);
     setFieldErrors(errors);
     if (Object.keys(errors).length > 0) {
-      focusFirstError(e.currentTarget);
+      focusFirstError(form);
       return;
     }
 
     setSubmitting(true);
-    ordersApi
-      .create({
+    try {
+      const domainError = await checkEmail(email);
+      if (domainError) {
+        setFieldErrors({ email: domainError });
+        setSubmitting(false);
+        focusFirstError(form);
+        return;
+      }
+
+      await ordersApi.create({
         customerName: name.trim(),
         customerPhone: phone.trim(),
         customerEmail: email.trim(),
@@ -61,24 +87,22 @@ function OrderPage() {
           quantity,
         })),
         total,
-      })
-      .then(() => {
-        clearCart();
-        navigate('/api/thankyou', { state: { orderSuccess: true } });
-      })
-      .catch((err) => {
-        let errorString = typeof err === 'string' ? err : err.message || '';
-        if (errorString.startsWith('Error: ')) {
-          errorString = errorString.replace('Error: ', '');
-        }
-        try {
-          const parsed = JSON.parse(errorString);
-          setError(parsed.message || 'Настана грешка при нарачката.');
-        } catch {
-          setError(errorString || 'Настана грешка при нарачката.');
-        }
-        setSubmitting(false);
       });
+      clearCart();
+      navigate('/api/thankyou', { state: { orderSuccess: true } });
+    } catch (err) {
+      let errorString = typeof err === 'string' ? err : err.message || '';
+      if (errorString.startsWith('Error: ')) {
+        errorString = errorString.replace('Error: ', '');
+      }
+      try {
+        const parsed = JSON.parse(errorString);
+        setError(parsed.message || 'Настана грешка при нарачката.');
+      } catch {
+        setError(errorString || 'Настана грешка при нарачката.');
+      }
+      setSubmitting(false);
+    }
   };
 
   if (items.length === 0) {
@@ -125,13 +149,22 @@ function OrderPage() {
                 value={email}
                 onChange={(e) => {
                   setEmail(e.target.value);
+                  scheduleSuggestion(e.target.value);
                   if (fieldErrors.email) validateField('email', { ...values, email: e.target.value });
                 }}
-                onBlur={() => validateField('email')}
+                onBlur={() => {
+                  validateField('email');
+                  validateEmailDomain();
+                }}
                 aria-invalid={Boolean(fieldErrors.email)}
                 placeholder="пр. ime.prezime@gmail.com"
               />
               {fieldErrors.email && <span className="field-error">{fieldErrors.email}</span>}
+              {suggestion && (
+                <button type="button" className="field-hint" onClick={applySuggestion}>
+                  Дали мислевте <strong>{suggestion}</strong>?
+                </button>
+              )}
             </label>
             <label>
               Адреса *
