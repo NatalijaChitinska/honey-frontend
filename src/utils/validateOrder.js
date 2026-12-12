@@ -1,4 +1,5 @@
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+import { isValidEmailFormat } from './email.js';
+
 const NAME_PATTERN = /^[\p{L}]+(?:[ '\-][\p{L}]+)*$/u;
 
 function digitsOnly(value) {
@@ -32,7 +33,7 @@ export function validateOrderForm({ name, email, shippingAddress, city, phone, n
 
   if (!trimmedEmail) {
     errors.email = 'Внесете е-пошта.';
-  } else if (!EMAIL_PATTERN.test(trimmedEmail)) {
+  } else if (!isValidEmailFormat(trimmedEmail)) {
     errors.email = 'Внесете валидна е-пошта (пр. ime@gmail.com).';
   }
 

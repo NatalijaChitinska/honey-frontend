@@ -1075,3 +1075,19 @@ textarea:focus-visible {
   .thankyou-check circle,
   .thankyou-check path { stroke-dashoffset: 0; }
 }
+
+/* "Did you mean ...?" email hint */
+.field-hint {
+  align-self: flex-start;
+  padding: 0;
+  background: none;
+  border: none;
+  font: inherit;
+  font-size: 0.85rem;
+  color: #8F561B;
+  text-align: left;
+  cursor: pointer;
+  text-decoration: underline;
+  animation: statusIn 250ms var(--ease);
+}
+.field-hint:hover { color: #B06D25; }
