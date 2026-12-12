@@ -1,3 +1,10 @@
+/* Motion tokens */
+:root {
+  --ease: cubic-bezier(0.22, 0.61, 0.36, 1);
+  --dur-fast: 150ms;
+  --dur-med: 250ms;
+}
+
 /* Reset & base */
 *, *::before, *::after { box-sizing: border-box; }
 body { margin: 0; font-family: system-ui, -apple-system, sans-serif; line-height: 1.5; color: #1a1a1a; background: #FFF6E5; }
@@ -21,8 +28,22 @@ body { margin: 0; font-family: system-ui, -apple-system, sans-serif; line-height
 .layout-header__logo { color: inherit; text-decoration: none; font-weight: 700; font-size: 1.25rem; }
 .layout-header__logo:hover { text-decoration: underline; }
 .layout-header__nav { position: absolute; left: 37%; display:flex; align-items:center;transform: translateX(-50%); gap: 1rem; }
-.layout-header__nav a { color: inherit; text-decoration: none; display: inline-flex; align-items: center; padding: 0 0.25rem; white-space: nowrap; }
-.layout-header__nav a:hover { text-decoration: underline; }
+.layout-header__nav a { position: relative; color: inherit; text-decoration: none; display: inline-flex; align-items: center; padding: 0 0.25rem; white-space: nowrap; }
+.layout-header__nav a::after {
+  content: '';
+  position: absolute;
+  left: 0.25rem;
+  right: 0.25rem;
+  bottom: -3px;
+  height: 2px;
+  background: currentColor;
+  border-radius: 2px;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform var(--dur-med) var(--ease);
+}
+.layout-header__nav a:hover::after,
+.layout-header__nav a.active::after { transform: scaleX(1); }
 .layout-header__nav a + a { margin-left: 0.5rem; }
 .layout-header__cart-link { display: inline-flex; align-items: center; gap: 0.35rem; }
 .layout-header__cart-link--right {margin-left: 1190px;color: inherit;text-decoration: none}
@@ -230,12 +251,26 @@ body { margin: 0; font-family: system-ui, -apple-system, sans-serif; line-height
   margin-top: 30px;
   align-items: start;
 }
-.product-card { border: 1px solid #e0e0e0; border-radius: 8px; overflow: hidden; background: #fff; text-align: center;}
+.product-card {
+  border: 1px solid #e0e0e0; border-radius: 8px; overflow: hidden; background: #fff; text-align: center;
+  transition: transform var(--dur-med) var(--ease), box-shadow var(--dur-med) var(--ease);
+}
+.product-card:hover,
+.product-card:focus-within {
+  transform: translateY(-4px);
+  box-shadow: 0 10px 24px rgba(143, 86, 27, 0.18);
+}
+.product-card .product-image img { transition: transform 400ms var(--ease); }
+.product-card:hover .product-image img { transform: scale(1.05); }
 .product-card a { text-decoration: none; color: inherit; display: block; padding: 0.75rem; }
 .product-card__title { margin: 0 0 0.25rem; font-size: 1rem; color: #8F561B;}
 .product-card__price { margin: 0; font-weight: 600; color: #c9a227; }
-.product-card__add { width: 100%; padding: 0.5rem; border: none; background: #8F561B; cursor: pointer; font-size: 0.9rem;  color:#FFF6E5; }
+.product-card__add {
+  width: 100%; padding: 0.5rem; border: none; background: #8F561B; cursor: pointer; font-size: 0.9rem; color:#FFF6E5;
+  transition: background-color var(--dur-med) var(--ease), transform var(--dur-fast) var(--ease);
+}
 .product-card__add:hover { background: #B06D25; }
+.product-card__add:active { transform: scale(0.97); }
 
 /* Product image */
 .product-image { aspect-ratio: 1; background: #eee; display: flex; align-items: center; justify-content: center; overflow: hidden; }
@@ -932,4 +967,111 @@ body { margin: 0; font-family: system-ui, -apple-system, sans-serif; line-height
 
 .contact-form__status--success {
     color: #2f7a2f;
+}
+/* ---------- Interaction polish ---------- */
+
+/* Press feedback on all buttons (also overrides hover lift while pressed) */
+.button:active,
+.button--primary:active,
+.button--shop:active,
+.button--secondary:active {
+  transform: scale(0.97);
+  box-shadow: none;
+}
+
+/* "Added to cart" confirmation state */
+.button.is-added,
+.product-card__add.is-added {
+  background-color: #2f7a2f;
+  color: #fff;
+}
+.button { transition: background-color var(--dur-med) var(--ease), transform var(--dur-fast) var(--ease), box-shadow var(--dur-med) var(--ease); }
+
+/* Keyboard focus ring */
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 3px solid rgba(244, 180, 0, 0.75);
+  outline-offset: 2px;
+  transition: outline-offset var(--dur-fast) var(--ease);
+}
+
+/* Smoother small controls */
+.cart-item__qty button { transition: background-color var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease); }
+.cart-item__qty button:active { transform: scale(0.92); }
+.collapse-btn:active { transform: scale(0.99); }
+.layout-footer__links a { transition: opacity var(--dur-fast) var(--ease); }
+.layout-footer__links a:hover { opacity: 0.8; }
+.order-form input,
+.order-form select,
+.order-form textarea,
+.contact-form input,
+.contact-form textarea { transition: border-color var(--dur-fast) var(--ease), background-color var(--dur-fast) var(--ease); }
+
+/* Cart badge pop (replays because CartIcon remounts on count change) */
+.cart-icon { animation: cartBadgePop 350ms var(--ease); }
+@keyframes cartBadgePop {
+  0% { transform: scale(0.6); }
+  55% { transform: scale(1.3); }
+  100% { transform: scale(1); }
+}
+
+/* Respect reduced-motion preference */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  .top-teaser__track { animation: none; transform: none; }
+}
+
+/* ---------- Submit feedback ---------- */
+
+/* Spinner inside a loading button */
+.button.is-loading { display: inline-flex; align-items: center; justify-content: center; gap: 0.6rem; }
+.order-form .button.is-loading { display: flex; }
+.spinner {
+  width: 1em;
+  height: 1em;
+  border: 2px solid rgba(255, 246, 229, 0.4);
+  border-top-color: #FFF6E5;
+  border-radius: 50%;
+  animation: spin 700ms linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* Contact success / error messages slide in */
+.contact-form__status { animation: statusIn 350ms var(--ease); }
+@keyframes statusIn {
+  from { opacity: 0; transform: translateY(8px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+
+/* Thank-you page: card entrance + drawn check mark */
+.thankyou-card { animation: cardIn 500ms var(--ease); }
+@keyframes cardIn {
+  from { opacity: 0; transform: translateY(20px) scale(0.97); }
+  to { opacity: 1; transform: none; }
+}
+.thankyou-check { width: 72px; height: 72px; margin: 0 auto 16px; }
+.thankyou-check svg { width: 100%; height: 100%; fill: none; stroke: #2f7a2f; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.thankyou-check circle {
+  stroke-dasharray: 151;
+  stroke-dashoffset: 151;
+  animation: draw 600ms var(--ease) 200ms forwards;
+}
+.thankyou-check path {
+  stroke-dasharray: 40;
+  stroke-dashoffset: 40;
+  animation: draw 400ms var(--ease) 700ms forwards;
+}
+@keyframes draw { to { stroke-dashoffset: 0; } }
+
+/* Reduced motion: show the finished check immediately */
+@media (prefers-reduced-motion: reduce) {
+  .thankyou-check circle,
+  .thankyou-check path { stroke-dashoffset: 0; }
 }

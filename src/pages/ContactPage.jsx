@@ -1,7 +1,10 @@
 import { useState } from 'react';
-import contactImg from '../assets/imgcontact.png';
+import contactImg from '../assets/imgcontact.webp';
 import { FiMapPin, FiMail, FiPhone } from 'react-icons/fi';
 import { contactMessagesApi } from '../api/endpoints';
+import { focusFirstError } from '../utils/formFeedback.js';
+import { flyAway } from '../utils/flyToCart.js';
+import { useJustAdded } from '../hooks/useJustAdded.js';
 
 const initialValues = {
     fullName: '',
@@ -36,6 +39,7 @@ function ContactPage() {
     const [submitting, setSubmitting] = useState(false);
     const [submitError, setSubmitError] = useState('');
     const [submitSuccess, setSubmitSuccess] = useState('');
+    const [justSent, markSent] = useJustAdded(2500);
 
     const handleChange = (field) => (e) => {
         const nextValues = { ...values, [field]: e.target.value };
@@ -54,8 +58,12 @@ function ContactPage() {
 
         const errors = validateContactForm(values);
         setFieldErrors(errors);
-        if (Object.keys(errors).length > 0) return;
+        if (Object.keys(errors).length > 0) {
+            focusFirstError(e.currentTarget);
+            return;
+        }
 
+        const submitButton = e.currentTarget.querySelector('button[type="submit"]');
         setSubmitting(true);
         try {
             await contactMessagesApi.create({
@@ -68,6 +76,8 @@ function ContactPage() {
             setSubmitSuccess('Пораката е успешно испратена. Ќе до добиете одговор наскоро. Ви благодариме!');
             setValues(initialValues);
             setFieldErrors({});
+            markSent();
+            flyAway(submitButton);
         } catch (err) {
             const { message, fieldErrors: apiFieldErrors } = extractContactError(err);
             setSubmitError(message);
@@ -199,8 +209,14 @@ function ContactPage() {
                     {submitError && <p className="contact-form__status contact-form__status--error">{submitError}</p>}
                     {submitSuccess && <p className="contact-form__status contact-form__status--success">{submitSuccess}</p>}
 
-                    <button type="submit" className="button" disabled={submitting}>
-                        {submitting ? 'Се испраќа...' : 'Испрати'}
+                    <button
+                        type="submit"
+                        className={`button${submitting ? ' is-loading' : ''}${justSent ? ' is-added' : ''}`}
+                        disabled={submitting}
+                        aria-busy={submitting}
+                    >
+                        {submitting && <span className="spinner" aria-hidden="true" />}
+                        {submitting ? 'Се испраќа...' : justSent ? 'Испратено ✓' : 'Испрати'}
                     </button>
                 </form>
             </section>

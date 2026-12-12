@@ -4,6 +4,7 @@ import { ordersApi } from '../api/endpoints.js';
 import { useCart } from '../context/CartContext.jsx';
 import CartSummary from '../components/cart/CartSummary.jsx';
 import { validateOrderForm } from '../utils/validateOrder.js';
+import { focusFirstError } from '../utils/formFeedback.js';
 
 const MACEDONIAN_CITIES = [
   'Берово', 'Битола', 'Богданци', 'Валандово', 'Велес', 'Виница',
@@ -39,7 +40,10 @@ function OrderPage() {
     setError(null);
     const errors = validateOrderForm(values, MACEDONIAN_CITIES);
     setFieldErrors(errors);
-    if (Object.keys(errors).length > 0) return;
+    if (Object.keys(errors).length > 0) {
+      focusFirstError(e.currentTarget);
+      return;
+    }
 
     setSubmitting(true);
     ordersApi
@@ -208,7 +212,13 @@ function OrderPage() {
         </p>
 
         {error && <p className="error">{error}</p>}
-        <button type="submit" className="button" disabled={submitting}>
+        <button
+          type="submit"
+          className={`button${submitting ? ' is-loading' : ''}`}
+          disabled={submitting}
+          aria-busy={submitting}
+        >
+          {submitting && <span className="spinner" aria-hidden="true" />}
           {submitting ? 'Се испраќа...' : 'Направи нарачка'}
         </button>
       </form>
