@@ -1091,3 +1091,93 @@ textarea:focus-visible {
   animation: statusIn 250ms var(--ease);
 }
 .field-hint:hover { color: #B06D25; }
+
+/* ===== HONEY CURSOR EFFECTS (hero) ===== */
+.honey-cursor {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  filter: url(#honey-goo);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.honey-cursor__blob {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border-radius: 50%;
+  background: #ffd24d;
+  opacity: 0;
+  transition: opacity var(--dur-med) var(--ease);
+  will-change: transform;
+}
+
+.honey-cursor.is-active .honey-cursor__blob { opacity: 0.95; }
+
+/* Click splat: droplets burst outward and fall */
+.honey-splat {
+  position: absolute;
+  border-radius: 50%;
+  background: #ffd24d;
+  animation: honey-splat 0.8s cubic-bezier(0.2, 0.7, 0.3, 1) forwards;
+}
+
+@keyframes honey-splat {
+  0% { transform: translate(0, 0) scale(1); opacity: 1; }
+  70% { opacity: 1; }
+  100% { transform: translate(var(--dx), var(--dy)) scale(0.2); opacity: 0; }
+}
+
+/* Soft glow that follows the pointer */
+.hero.has-glow::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(circle 220px at var(--mx, -999px) var(--my, -999px), rgba(255, 210, 77, 0.28), transparent 70%);
+  z-index: 1;
+}
+
+/* Hero button melts on hover */
+.hero .button:hover {
+  animation: honey-melt 0.9s ease-in-out infinite alternate;
+}
+
+@keyframes honey-melt {
+  from { border-radius: 12px; }
+  to { border-radius: 18px 10px 24px 14px / 12px 22px 10px 24px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero .button:hover { animation: none; }
+}
+
+/* ===== HONEY JAR (fills with the video) ===== */
+.pour {
+  --jar-w: min(240px, 60vw);
+  position: relative;
+  z-index: 2;
+  display: flex;
+  justify-content: flex-start;
+  padding-left: clamp(6px, 5vw, 260px);
+  margin-top: calc(var(--jar-w) * -0.1 - 22px); /* rim ~10px under the video */
+  margin-bottom: calc(var(--jar-w) * -0.09);
+  pointer-events: none;
+}
+
+.pour__jar { width: var(--jar-w); height: auto; overflow: visible; }
+
+.pour__wave { animation: jar-wave 3s linear infinite; }
+@keyframes jar-wave { to { transform: translateX(-120px); } }
+
+.pour__bubble { fill: rgba(255, 246, 229, 0.55); animation: jar-bubble 4s ease-in infinite; }
+.pour__bubble--2 { animation-delay: -1.5s; animation-duration: 5s; }
+.pour__bubble--3 { animation-delay: -3s; animation-duration: 3.5s; }
+@keyframes jar-bubble { 0% { transform: translateY(0); opacity: 0; } 20% { opacity: 1; } 100% { transform: translateY(-40px); opacity: 0; } }
+
+.intro { margin-top: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  .pour__wave, .pour__bubble { animation: none; }
+}

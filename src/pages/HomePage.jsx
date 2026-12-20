@@ -1,19 +1,27 @@
+import { useRef } from 'react';
 import { Link } from 'react-router-dom';
 import honeyVideo from '../assets/honey.mp4';
+import HoneyJar from '../components/home/HoneyJar.jsx';
+import HoneyCursor from '../components/home/HoneyCursor.jsx';
 
 function HomePage() {
+  const videoRef = useRef(null);
+
   return (
     <div className="page page--home">
       <section className="hero">
-        <video className="hero__bg" autoPlay muted loop playsInline preload="metadata">
+        <video ref={videoRef} className="hero__bg" autoPlay muted loop playsInline preload="metadata">
           <source src={honeyVideo} type="video/mp4" />
         </video>
+        <HoneyCursor />
         <div className="hero__content">
           <h1>Малешевски Мед</h1>
           <p>Природен и чист</p>
           <Link to="/api/products" className="button">Заслади се</Link>
         </div>
       </section>
+
+      <HoneyJar videoRef={videoRef} />
 
       <section className="intro">
         <h2>Зошто ОрМед?</h2>
